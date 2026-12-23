@@ -1,0 +1,32 @@
+{
+  "name": "brilworks-fde-platform",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "dependencies": {
+    "@neon/config": "^1.19.0",
+    "@neon/env": "^2.1.32",
+    "@neon/functions": "^0.11.0",
+    "hono": "^4.13.28",
+    "pg": "^8.23.1"
+  },
+  "scripts": {
+    "dev": "vite",
+    "dev:api": "tsx watch --env-file=.env scripts/dev-api.ts",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "db:setup": "tsx --env-file=.env scripts/setup.ts",
+    "check": "tsx --env-file=.env scripts/check.ts",
+    "deploy:api": "neon deploy --env .env",
+    "deploy:web": "npm run build && wrangler deploy"
+  },
+  "devDependencies": {
+    "@hono/node-server": "^2.1.13",
+    "@types/node": "^26.6.12",
+    "@types/pg": "^8.23.1",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5",
+    "wrangler": "^4.177.0"
+  }
+}

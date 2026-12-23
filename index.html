@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Brilworks FDE training</title><meta name="robots" content="noindex"><link rel="icon" href="/icon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Saira:wght@500;600&display=swap">
+<script type="module" src="/src/main.ts"></script></head><body>
+<div id="login"><form id="lf"><img src="/logo.png" alt="Brilworks"><h1>FDE training</h1>
+<p id="lp">Enter your email and a password. Use the same ones next time to continue your work.</p>
+<div><label class="f" for="email">Email</label><input id="email" type="email" autocomplete="username" required></div>
+<div><label class="f" for="password">Password</label><input id="password" type="password" autocomplete="current-password" minlength="4" required></div>
+<div class="acts"><button class="pri" id="lgo">Continue</button></div><p class="bad" id="lm" role="alert"></p></form></div>
+<div id="gate"><form id="gf"></form></div>
+<header><div class="w"><a href="#home" aria-label="Brilworks training home"><img src="/logo.png" alt="Brilworks"></a><span class="who" id="who0"></span><span id="save" role="status">Connecting…</span><nav id="nav" aria-label="Main"><a href="#home">Learn</a><a href="#review" id="navr" hidden>Review</a><button id="pause" hidden>Use outside tools</button><button id="out">Sign out</button></nav></div></header>
+<div id="note" hidden><div class="w" id="notet"></div></div>
+<main id="app"></main>
+<div id="bench" role="dialog" aria-label="Code editor" hidden><div id="bbar"><h2 id="btitle"></h2><span id="bsave" role="status"></span><label for="blang" style="position:absolute;clip-path:inset(50%)">Language</label><select id="blang"></select><button class="pri" id="brun">Run</button><button id="bstop" hidden>Stop</button><button id="breset">Reset code</button><button id="bpause">Use outside tools</button><button id="bclose">Back to lesson</button></div>
+<div id="bgrid"><div id="btask"></div><div id="bcode"></div><div id="bout"><h3>Output</h3><pre id="bpre" role="log"></pre><iframe id="bframe" title="Preview" sandbox="allow-scripts allow-forms" hidden></iframe></div></div></div>
+</body></html>

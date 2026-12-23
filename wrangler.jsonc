@@ -1,0 +1,6 @@
+{
+  // Hosts the built site on Cloudflare: npm run deploy:web
+  "name": "brilworks-fde-training",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./dist" }
+}
