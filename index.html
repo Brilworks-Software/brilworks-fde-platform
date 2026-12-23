@@ -3,13 +3,15 @@
 <title>Brilworks FDE training</title><meta name="robots" content="noindex"><link rel="icon" href="/icon.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Saira:wght@500;600&display=swap">
 <script type="module" src="/src/main.ts"></script></head><body>
-<div id="login"><form id="lf"><img src="/logo.png" alt="Brilworks"><h1>FDE training</h1>
+<div id="login"><section id="hello"><div><h1>Learn by building one real app</h1><p>Maya guides you from your first commit to handing a finished product to a customer.</p></div><img src="/welcome.webp" width="1200" height="1000" alt="Maya, the course teacher, beside a laptop showing the HelpDesk app"></section>
+<div id="side"><form id="lf" novalidate><img class="logo black" src="/logo-dark.png" alt="Brilworks"><img class="logo white" src="/logo.png" alt="Brilworks">
+<h2 id="lt">Welcome back</h2><p id="lp"></p>
 <div class="tabs" role="group" aria-label="Sign in or create an account"><button type="button" id="tin" aria-pressed="true">Sign in</button><button type="button" id="tup" aria-pressed="false">Create account</button></div>
-<p id="lp"></p>
-<div id="fname" hidden><label class="f" for="name">Full name</label><input id="name" autocomplete="name" maxlength="60"></div>
-<div><label class="f" for="email">Email</label><input id="email" type="email" autocomplete="username" required></div>
-<div><label class="f" for="password">Password</label><input id="password" type="password" autocomplete="current-password" minlength="4" required><label class="show"><input id="showpw" type="checkbox"> Show password</label></div>
-<div class="acts"><button class="pri" id="lgo">Sign in</button></div><p class="bad" id="lm" role="alert"></p></form></div>
+<p id="lm" role="alert"></p>
+<div id="fname" hidden><label class="f" for="name">Full name</label><input id="name" autocomplete="name" maxlength="60" aria-describedby="name-e"><p class="ferr" id="name-e"></p></div>
+<div><label class="f" for="email">Email</label><input id="email" type="email" inputmode="email" autocomplete="username" placeholder="you@example.com" aria-describedby="email-e"><p class="ferr" id="email-e"></p></div>
+<div><label class="f" for="password">Password</label><div class="pw"><input id="password" type="password" autocomplete="current-password" aria-describedby="password-e pwh"><button type="button" id="showpw" aria-pressed="false">Show</button></div><p class="ferr" id="password-e"></p><p class="hint" id="pwh" hidden>At least 4 characters. You will need it next time.</p></div>
+<button class="pri" id="lgo">Sign in</button><p id="lsw"></p></form></div></div>
 <div id="gate"><form id="gf"></form></div>
 <header><div class="w"><a href="#home" aria-label="Brilworks training home"><img src="/logo.png" alt="Brilworks"></a><span class="who" id="who0"></span><span id="save" role="status">Connecting…</span><nav id="nav" aria-label="Main"><a href="#home">Learn</a><a href="#review" id="navr" hidden>Review</a><button id="pause" hidden>Use outside tools</button><button id="out">Sign out</button></nav></div></header>
 <div id="note" hidden><div class="w" id="notet"></div></div>
