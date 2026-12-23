@@ -1,8 +1,8 @@
 // Tests every wired service end to end: npm run check
 // It creates a test learner, uses it, and deletes it again.
 import { Client } from "pg";
-const API = (process.env.VITE_API_URL ?? "").replace(/\/$/, "");
-if (!API) { console.error("Set VITE_API_URL in .env first."); process.exit(1); }
+const API = (process.argv[2] ?? process.env.VITE_API_URL ?? "").replace(/\/$/, "");
+if (!API) { console.error("Add the API address: npm run check -- https://your-site.vercel.app/api"); process.exit(1); }
 const email = `check-${Date.now()}@example.com`, other = `other-${email}`;
 let bad = 0;
 const test = (name: string, ok: boolean, detail: unknown = "") => {

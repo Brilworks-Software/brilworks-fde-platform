@@ -6,7 +6,7 @@ export default defineConfig({
   functions: {
     api: {
       name: "Brilworks training API",
-      source: "./api/index.ts",
+      source: "./server/index.ts",
       env: {
         MENTOR_EMAIL: { value: process.env.MENTOR_EMAIL, required: true },
         // Optional: allow only your site to call the API, for example https://training.example.com

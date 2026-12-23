@@ -3,5 +3,5 @@
     "target": "ES2023", "module": "ESNext", "moduleResolution": "bundler", "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "types": ["node", "vite/client"], "strict": true, "noEmit": true, "skipLibCheck": true, "resolveJsonModule": true
   },
-  "include": ["src/*.ts", "api", "scripts", "neon.ts"]
+  "include": ["src/*.ts", "api", "server", "scripts", "neon.ts"]
 }

@@ -2,28 +2,36 @@
 
 Learners sign in with an email and password. The mentor signs in with the mentor account and reviews their work.
 
-| Part | Where | Folder |
-|---|---|---|
-| Website (Vite) | Cloudflare | `src`, `public`, `index.html` |
-| API (Hono) | Neon Function `api` | `api` |
-| Database | Neon Postgres | `db/schema.sql` |
-| AI question ideas for the mentor | Neon AI Gateway | `api/ai.ts` |
+| Part | Folder |
+|---|---|
+| Website (Vite) | `src`, `public`, `index.html` |
+| API (Hono), at `/api` on the same address | `server`, started by `api/index.ts` |
+| Database (Neon Postgres) | `db/schema.sql` |
+| AI question ideas for the mentor, optional | `server/ai.ts` |
 
-## Put it online
+## Put it online with Vercel
 
-You need Node.js 22 or later. Run these in this folder.
+1. Import this repository in Vercel. Keep the settings it suggests: `vercel.json` has the rest.
+2. Add these Environment Variables before the first deploy:
 
-1. Install: `npm install` and `npm i -g neon@latest`
-2. Copy `.env.example` to a new file named `.env`.
-3. Sign in to Neon: `neon login`
-4. Preview, then deploy: `neon config plan --env .env`, then `npm run deploy:api`.
-   This uses the project and branch in the `.neon` file. That file is not in Git: after a fresh clone, run `neon link` first.
-   It prints the address of the function `api`. Put it in `.env` as `VITE_API_URL`.
-5. Create the tables and the mentor account: `npm run db:setup`
-6. Test every service: `npm run check`. It makes two test learners and deletes them again.
-7. Put the website online: `npx wrangler login`, then `npm run deploy:web`. It prints the website address.
-8. Put that address in `.env` as `APP_ORIGIN` and run `npm run deploy:api` again.
-   Now only your website can call the API from a browser.
+| Name | Value |
+|---|---|
+| `DATABASE_URL` | Neon console > your project > Connect > the pooled connection string |
+| `MENTOR_EMAIL` | the mentor's email |
+| `MENTOR_PASSWORD` | the mentor's password |
+
+3. Deploy. The build creates the tables and the mentor account by itself. It is safe to repeat.
+4. Test it: `npm install`, fill in `.env`, then `npm run check -- https://your-site.vercel.app/api`
+
+Optional, for the button "Suggest questions with AI": `NEON_AI_GATEWAY_BASE_URL`, `NEON_AI_GATEWAY_TOKEN` and, if you want one fixed model, `AI_MODEL`.
+
+To change the mentor password, change `MENTOR_PASSWORD` in Vercel and redeploy.
+
+<details><summary>Other way: website on Cloudflare, API on Neon Functions</summary>
+
+`neon link`, `npm run deploy:api`, put the printed address in `.env` as `VITE_API_URL`, `npm run db:setup`, then `npm run deploy:web`. Last, set `APP_ORIGIN` to the website address and run `npm run deploy:api` again.
+
+</details>
 
 ## Run it on your computer
 
@@ -33,11 +41,10 @@ Leave `APP_ORIGIN` empty while you do this.
 ## Lesson videos
 
 `src/video-links.json` holds the address of each module's video, for example a Cloudinary link. Leave an address empty to use `public/videos/01.mp4`, `02.mp4` and so on.
-`src/videos.json` lists the finished videos and the start of each topic in seconds.
+`src/videos.json` lists the modules that show a video, and the start of each topic in seconds.
 
 ## Good to know
 
-- Change the mentor password: edit `MENTOR_PASSWORD` in `.env` and run `npm run db:setup` again.
 - Emails are not verified, and there is no "forgot password". To reset a learner, delete their row in `users`; this also deletes their work.
 - After 10 wrong passwords, an email is locked for 15 minutes.
 - The AI button needs AI Gateway credits on your Neon account. Everything else works without them.

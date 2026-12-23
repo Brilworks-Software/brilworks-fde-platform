@@ -1,5 +1,5 @@
 // Talks to the Neon Function and gives the app live-updating documents.
-const API = (import.meta.env.VITE_API_URL ?? "").replace(/\/$/, "");
+const API = (import.meta.env.VITE_API_URL || "/api").replace(/\/$/, "");
 const KEY = "brilworks-session";
 
 export type User = { id: string; email: string; role: "learner" | "mentor" };
