@@ -54,3 +54,6 @@ body{font:16px/1.5 system-ui;padding:16px;margin:0}
 #login{z-index:10}#gate .bad,#login .bad:empty{min-height:0}
 
 #watch video{width:100%;aspect-ratio:16/9;background:#0d1b2e;border-radius:12px;display:block}.chs{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.chs button{min-height:44px;padding:8px 14px;font-size:15px;font-weight:500}.chs [aria-current]{background:var(--soft);border-color:var(--blue)}
+
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#1b3150;border-radius:10px;padding:6px}.tabs button{justify-content:center;background:transparent;border-color:transparent;color:#d3e0ef}.tabs [aria-pressed=true]{background:#fff;color:#142033}
+#login .show{display:flex;align-items:center;gap:10px;margin-top:10px;color:#d3e0ef;min-height:32px}#login .show input{width:20px;height:20px;min-height:0;accent-color:#0080f0}

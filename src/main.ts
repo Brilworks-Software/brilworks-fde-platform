@@ -14,22 +14,37 @@ function enter(s: Session) {
   );
 }
 
-// The second press creates the account, so a typing mistake in the email does not make a new one by accident.
-let createFor = "";
-el<HTMLInputElement>("email").oninput = () => { createFor = ""; button.textContent = "Continue"; message.textContent = ""; };
+let creating = false;
+function mode(create: boolean) {
+  creating = create;
+  el("tin").setAttribute("aria-pressed", String(!create));
+  el("tup").setAttribute("aria-pressed", String(create));
+  el("fname").hidden = !create;
+  el<HTMLInputElement>("name").required = create;
+  el<HTMLInputElement>("password").autocomplete = create ? "new-password" : "current-password";
+  el("lp").textContent = create
+    ? "New here? Create your account once. Use a password with at least 4 characters."
+    : "Welcome back. Sign in to continue your work.";
+  button.textContent = create ? "Create account" : "Sign in";
+  message.textContent = "";
+}
+el("tin").onclick = () => mode(false);
+el("tup").onclick = () => mode(true);
+el<HTMLInputElement>("showpw").onchange = (event) => {
+  el<HTMLInputElement>("password").type = (event.target as HTMLInputElement).checked ? "text" : "password";
+};
+mode(false);
 
 el<HTMLFormElement>("lf").onsubmit = async (event) => {
   event.preventDefault();
   const email = el<HTMLInputElement>("email").value.trim().toLowerCase(), password = el<HTMLInputElement>("password").value;
+  const name = el<HTMLInputElement>("name").value.trim().replace(/\s+/g, " ");
   button.disabled = true;
   message.textContent = "";
   try {
-    const result = await call<Session & { isNew?: boolean }>("POST", "/login", { email, password, create: createFor === email });
-    if (result.isNew) {
-      createFor = email;
-      button.textContent = "Create account";
-      message.textContent = `There is no account for ${email} yet. Check the email, then press Create account.`;
-    } else {
+    const result = await call<Session & { isNew?: boolean }>("POST", "/login", creating ? { email, password, name, create: true } : { email, password });
+    if (result.isNew) message.textContent = `There is no account for ${email}. Check the email, or choose Create account above.`;
+    else {
       session.set({ token: result.token, user: result.user });
       enter(result);
     }

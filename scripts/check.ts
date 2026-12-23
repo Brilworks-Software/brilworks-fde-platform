@@ -17,9 +17,11 @@ async function call(method: string, path: string, token?: string, data?: unknown
 
 let r = await call("GET", "/health"); test("Function answers and reaches Postgres", r.body?.ok === true, r);
 r = await call("POST", "/login", undefined, { email, password: "test1234" }); test("A new email is offered an account", r.body?.isNew === true, r);
-r = await call("POST", "/login", undefined, { email, password: "test1234", create: true }); test("Account is created", !!r.body?.token, r);
+r = await call("POST", "/login", undefined, { email, password: "test1234", name: "Check Learner", create: true }); test("Account is created", !!r.body?.token, r);
 const { token, user } = r.body;
 r = await call("POST", "/login", undefined, { email, password: "test1234" }); test("The same login works again", r.body?.user?.id === user.id, r);
+r = await call("POST", "/login", undefined, { email, password: "test1234", name: "Again", create: true }); test("An email cannot be registered twice", r.status === 409, r);
+r = await call("GET", `/doc/${user.id}/work`, token); test("The name is stored with the account", r.body?.data?.name === "Check Learner", r);
 r = await call("POST", "/login", undefined, { email, password: "wrong999" }); test("A wrong password is refused", r.status === 401, r);
 r = await call("PUT", `/doc/${user.id}/work`, token, { name: "Check", m: { 1: { t: { 0: true } } } }); test("Progress is saved", r.status === 200, r);
 r = await call("PATCH", `/doc/${user.id}/work`, token, { m: { 1: { t: { 1: true } } } });
@@ -27,7 +29,7 @@ r = await call("GET", `/doc/${user.id}/work`, token); test("Progress is merged a
 r = await call("PUT", `/doc/${user.id}/code/m1-e3`, token, { lang: "python", code: "print(1)", out: "1" }); test("Code is saved", r.status === 200, r);
 r = await call("PUT", `/doc/${user.id}/review`, token, { m: {} }); test("A learner cannot approve work", r.status === 403, r);
 r = await call("GET", "/all/work", token); test("A learner cannot list everyone", r.status === 403, r);
-const two = (await call("POST", "/login", undefined, { email: other, password: "test1234", create: true })).body;
+const two = (await call("POST", "/login", undefined, { email: other, password: "test1234", name: "Check Learner", create: true })).body;
 r = await call("GET", `/doc/${user.id}/work`, two.token); test("Another learner cannot read it", r.status === 404, r);
 r = await call("GET", `/doc/${user.id}/work`); test("Without a login it is refused", r.status === 401, r);
 const mentor = (await call("POST", "/login", undefined, { email: process.env.MENTOR_EMAIL, password: process.env.MENTOR_PASSWORD })).body;

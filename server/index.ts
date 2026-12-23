@@ -46,7 +46,7 @@ app.get("/health", async (c) => {
   return c.json({ ok: true });
 });
 
-// One form for everyone: a known email signs in, a new one can be created. Emails are not verified.
+// Signs in, or creates an account when "create" is set. Emails are not verified.
 app.post("/login", async (c) => {
   const input = await body(c);
   const email = String(input.email ?? "").trim().toLowerCase();
@@ -60,6 +60,7 @@ app.post("/login", async (c) => {
 
   const found = await pool.query("SELECT id, email, role, password_hash FROM users WHERE email = $1", [email]);
   let user = found.rows[0];
+  if (user && input.create) fail(409, "This email already has an account. Choose Sign in.");
   if (user) {
     if (!(await checkPassword(password, user.password_hash))) {
       await pool.query("INSERT INTO login_failures (email) VALUES ($1)", [email]);
@@ -69,10 +70,15 @@ app.post("/login", async (c) => {
   } else {
     if (email === MENTOR) fail(403, "The mentor account is not set up yet. Run npm run db:setup.");
     if (!input.create) return c.json({ isNew: true });
+    const name = String(input.name ?? "").trim().replace(/\s+/g, " ").slice(0, 60);
+    if (name.length < 2) fail(400, "Enter your full name.");
+    // the account and the first progress record, which holds the name, are created together
     const made = await pool.query(
-      "INSERT INTO users (email, password_hash) VALUES ($1, $2) ON CONFLICT DO NOTHING RETURNING id, email, role",
-      [email, await hashPassword(password)]);
-    user = made.rows[0] ?? fail(409, "This account was just created. Sign in again.");
+      `WITH person AS (INSERT INTO users (email, password_hash) VALUES ($1, $2) ON CONFLICT DO NOTHING RETURNING id, email, role),
+            progress AS (INSERT INTO documents (owner_id, kind, data) SELECT id, 'work', jsonb_build_object('name', $3::text) FROM person)
+       SELECT * FROM person`,
+      [email, await hashPassword(password), name]);
+    user = made.rows[0] ?? fail(409, "This email already has an account. Choose Sign in.");
   }
 
   const token = randomBytes(32).toString("base64url");
