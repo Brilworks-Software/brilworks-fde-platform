@@ -4,6 +4,8 @@ import LS from './lessons.json';
 import VD from './videos.json';
 import LINKS from './video-links.json';
 import { admin } from './admin.js';
+import { hasChapters, loadChapters, chapters, chapterHtml, wireQuiz } from './chapter.js';
+import TV from './topic-videos.json';
 
 export function run(services, questions, signOut) {
 const N=M.length;
@@ -60,12 +62,13 @@ const cks=(n,k,arr,f)=>arr.map((x,i)=>`<label class="ck"><input type="checkbox" 
 const isOpen=n=>unlocked||n==1||!!mod(me(),n-1).sub?.no||!!mod(me(),n).sub?.no;
 function report(n){const d=me(),w=mod(d,n),m=M[n-1],o=[`Brilworks FDE training: ${n}. ${m.title}`,`Name: ${d.name||''}`,`Repository: ${w.link||'-'}`,`Demo: ${w.demo||'-'}`,`Notes: ${w.notes||'-'}`,`Left full screen: ${w.f?.left||0}. Paste attempts in answers: ${w.f?.paste||0}. Large pastes in code: ${w.f?.code||0}.`,''];m.questions.forEach((q,i)=>o.push(q,(w.q||{})[i]||'No answer',''));m.exercises.forEach((q,i)=>o.push(`Exercise ${i+1} (${(w.e||{})[i]?'done':'not done'}): ${q}`,(w.x||{})[i]||'No result written',...(codes[`m${n}-e${i}`]?.code?['Code:',codes[`m${n}-e${i}`].code]:[]),''));return o.join('\n')}
 const pre=t=>`<div class="code"><button data-copy>Copy</button><pre>${esc(t)}</pre></div>`;
+const film=(label,src,parts)=>`<section id="watch"><video id="vid" controls controlslist="nofullscreen nodownload" disablepictureinpicture playsinline preload="metadata" aria-label="Lesson video: ${esc(label)}" src="${esc(src)}"></video><div class="chs" role="group" aria-label="Jump to a part of the video">${parts.map(([a,b])=>`<button data-at="${b}">${esc(a)}</button>`).join('')}</div><p class="mut" id="verr" hidden>The video did not load. Check your connection and open the module again.</p></section>`;
 const tick=(x,label)=>`<label class="ck big"><input type="checkbox" id="done" data-g="${x.k}" data-i="${x.i}" ${ro?'disabled':''}><span>${label}</span></label>`;
 function body(n,x){const m=M[n-1],l=LS[n-1],dis=ro?'disabled':'',i=x.i;
  if(x.id=='start')return`<h1 tabindex="-1">${esc(m.title)}</h1><p class="lead">${esc(m.goal)}</p>${m.note?`<p class="warn"><b>Important:</b> ${esc(m.note)}</p>`:''}
- ${VD[n]?`<section id="watch"><video id="vid" controls controlslist="nofullscreen nodownload" disablepictureinpicture playsinline preload="metadata" aria-label="Lesson video: ${esc(m.title)}" src="${esc(LINKS[n]||`/videos/${String(n).padStart(2,'0')}.mp4`)}"></video><div class="chs" role="group" aria-label="Jump to a part of the video">${VD[n].map(([a,b])=>`<button data-at="${b}">${esc(a)}</button>`).join('')}</div><p class="mut" id="verr" hidden>The video did not load. Check your connection and open the module again.</p></section>`:''}
+ ${VD[n]?film(m.title,LINKS[n]||`/videos/${String(n).padStart(2,'0')}.mp4`,VD[n]):''}
  ${l?`<section class="short"><h2>In short</h2><ul>${l.s.map(t=>`<li>${rich(t)}</li>`).join('')}</ul></section>`:''}`;
- if(x.k=='t'){const t=l?.t[i];return`<p class="where">Topic ${i+1} of ${m.topics.length}</p><h1 tabindex="-1">${esc(x.t)}</h1><p class="lead">${esc(m.topics[i][1])}</p>${t?`<div class="read">${t.d.map(p=>`<p>${rich(p)}</p>`).join('')}</div>${t.c?pre(t.c):''}
+ if(x.k=='t'){const t=l?.t[i],text=chapters(n)?.[i],ch=text?chapterHtml(text):null;return`<p class="where">Topic ${i+1} of ${m.topics.length}</p><h1 tabindex="-1">${esc(x.t)}</h1><p class="lead">${esc(m.topics[i][1])}</p>${TV[n+'-'+(i+1)]?film(x.t,TV[n+'-'+(i+1)].url,TV[n+'-'+(i+1)].parts):''}${t?`${ch?`<div class="toc" role="navigation" aria-label="On this page"><h2>On this page</h2><ol>${ch.parts.map((p,j)=>`<li><button type="button" data-part="${j}">${esc(p)}</button></li>`).join('')}</ol></div><div class="read chap">${ch.html}</div>`:`<div class="read">${t.d.map(p=>`<p>${rich(p)}</p>`).join('')}</div>${t.c?pre(t.c):''}`}
  <div class="call bad"><h2>Common mistake</h2><p>${rich(t.k)}</p></div><div class="call try"><h2>Try it</h2><p>${rich(t.y)}</p><button data-code="s">Open scratch pad</button></div>`:'<p>The lesson text did not load. Reload the page to see it.</p>'}${tick(x,'I can explain this to someone else')}`}
  if(x.id=='example')return`<h1 tabindex="-1">${esc(x.t)}</h1><p class="lead">${esc(m.sample[0])}</p>${pre(m.sample[1])}<section><h2>Read more</h2><ul class="refs">${m.refs.map(r=>`<li><a href="${esc(r[1])}">${esc(r[0])}</a></li>`).join('')}</ul></section>`;
  if(x.k=='e')return`<p class="where">Exercise ${i+1} of ${m.exercises.length}</p><h1 tabindex="-1" class="task">${esc(x.t)}</h1>${l?`<div class="read"><h2>How to do it</h2><p>${rich(l.e[i][0])}</p></div><div class="call try"><h2>You are done when</h2><p>${rich(l.e[i][1])}</p></div>`:''}
@@ -88,12 +91,14 @@ function module(n){const m=M[n-1];
  if(loaded){const a=at();a.m[n]=x.id;lsSet('-at',a)}
  app.innerHTML=`<div class="w mod"><details id="rail" ${wideRail.matches?'open':''}><summary>Module ${n} outline <span class="mut">${esc(x.g)}${x.k?` ${x.i+1} of ${l.filter(y=>y.g==x.g).length}`:''}</span></summary><nav aria-label="Module outline" id="railin"></nav></details>
  <article><div id="fb"></div>${body(n,x)}<div class="pn">${back?`<a class="btn" href="#module-${n}/${back.id}">Back</a>`:'<a class="btn" href="#home">All modules</a>'}${next?`<a class="btn pri" id="next" href="#module-${n}/${next.id}">Next: ${esc(short(next))}</a>`:n<N?`<a class="btn" id="nextm" href="#module-${n+1}">Next module</a>`:''}</div></article></div>`;
- app.querySelectorAll('[data-copy]').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.nextElementSibling.textContent);b.textContent='Copied'}catch{b.textContent='Select the text to copy'}setTimeout(()=>b.textContent='Copy',2500)});
+ if(x.k=='t'&&hasChapters(n)&&!chapters(n))loadChapters(n).then(()=>{if(shown===location.hash&&location.hash===`#module-${n}/${x.id}`)module(n)},()=>{});
+ wireQuiz(app);app.querySelectorAll('[data-part]').forEach(b=>b.onclick=()=>{const h=$('#part-'+b.dataset.part);h.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});h.focus({preventScroll:true})});
+ app.querySelectorAll('[data-copy]').forEach(b=>b.onclick=async()=>{copied=b.nextElementSibling.textContent.trim();try{await navigator.clipboard.writeText(b.nextElementSibling.textContent);b.textContent='Copied'}catch{b.textContent='Select the text to copy'}setTimeout(()=>b.textContent='Copy',2500)});
  if(x.id=='example'&&!isDone(n,x)&&!ro)$('#next').onclick=()=>put(n,{seen:{example:true}});
- if($('#vid')){const v=$('#vid'),k=own()+'/'+n;let last=0;v.onerror=()=>$('#verr').hidden=false;
+ if($('#vid')){const v=$('#vid'),k=own()+'/'+n+(x.k?'-'+(x.i+1):'');let last=0;v.onerror=()=>$('#verr').hidden=false;
   v.addEventListener('loadedmetadata',()=>{const t=lsGet('-video',{})[k]||0;if(t>5&&t<v.duration-10&&v.currentTime<1)v.currentTime=t},{once:true});
   app.querySelectorAll('[data-at]').forEach(b=>b.onclick=async()=>{const at=+b.dataset.at,can=()=>v.seekable.length&&v.seekable.end(0)>=at;if(!can()&&!v.src.startsWith('blob:')){b.disabled=true;try{const r=await fetch(v.src);if(r.ok){v.src=URL.createObjectURL(await r.blob());await new Promise(z=>{v.onloadedmetadata=z;setTimeout(z,8000)})}}catch{}b.disabled=false}v.currentTime=at;v.play().catch(()=>{})});
-  v.ontimeupdate=()=>{const l=[...app.querySelectorAll('[data-at]')];let c=null;l.forEach(b=>{if(+b.dataset.at<=v.currentTime+.2)c=b});l.forEach(b=>b.toggleAttribute('aria-current',b===c));if(Math.abs(v.currentTime-last)>4){last=v.currentTime;lsSet('-video',{...lsGet('-video',{}),[k]:Math.round(last)})}if(v.duration&&v.currentTime>v.duration*.95&&!isDone(n,x)&&!ro)put(n,{seen:{start:true}})}}
+  v.ontimeupdate=()=>{const l=[...app.querySelectorAll('[data-at]')];let c=null;l.forEach(b=>{if(+b.dataset.at<=v.currentTime+.2)c=b});l.forEach(b=>b.toggleAttribute('aria-current',b===c));if(Math.abs(v.currentTime-last)>4){last=v.currentTime;lsSet('-video',{...lsGet('-video',{}),[k]:Math.round(last)})}if(v.duration&&v.currentTime>v.duration*.95&&x.id=='start'&&!isDone(n,x)&&!ro)put(n,{seen:{start:true}})}}
  app.querySelectorAll('[data-code]').forEach(b=>b.onclick=()=>openBench(n,b.dataset.code));
  if($('#submit')){$('#rep').onclick=async e=>{try{await navigator.clipboard.writeText(report(n));e.target.textContent='Report copied'}catch{e.target.textContent='Copy was blocked. Try again.'}};
  $('#submit').onclick=()=>{if(need(n).length)return;keepTime();put(n,{sub:{no:(mod(me(),n).sub?.no||0)+1,at:new Date().toISOString()}});flush()}}
