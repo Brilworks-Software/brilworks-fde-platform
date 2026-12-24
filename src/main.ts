@@ -1,7 +1,9 @@
 import "./style.css";
 import { run } from "./app.js";
+import { setUpDisplay } from "./display";
 import { ApiError, call, db, session, userService, type Session } from "./api";
 
+setUpDisplay();
 const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const button = el<HTMLButtonElement>("lgo"), message = el("lm");
 

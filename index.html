@@ -2,9 +2,10 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Brilworks FDE training</title><meta name="robots" content="noindex"><link rel="icon" href="/icon.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Saira:wght@500;600&display=swap">
+<script>/* before the first paint, so the page never flashes in the wrong theme */try{var d=JSON.parse(localStorage.getItem("brilworks-display")||"{}"),r=document.documentElement;r.dataset.theme=d.theme=="light"||d.theme=="dark"?d.theme:matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";if(d.size>=90&&d.size<=175)r.style.fontSize=d.size+"%"}catch(e){}</script>
 <script type="module" src="/src/main.ts"></script></head><body>
-<div id="login"><section id="hello"><div><h1>Learn by building one real app</h1><p>Maya guides you from your first commit to handing a finished product to a customer.</p></div><img src="/welcome.webp" width="1200" height="1000" alt="Maya, the course teacher, beside a laptop showing the HelpDesk app"></section>
-<div id="side"><form id="lf" novalidate><img class="logo black" src="/logo-dark.png" alt="Brilworks"><img class="logo white" src="/logo.png" alt="Brilworks">
+<div id="login"><section id="hello"><div><h1>Learn by building one real app</h1><p>Maya guides you from your first commit to handing a finished product to a customer.</p></div><img src="/welcome.webp" width="600" height="500" alt="Maya, the course teacher, beside a laptop showing the HelpDesk app"></section>
+<div id="side"><button type="button" class="aa" popovertarget="disp">Display</button><form id="lf" novalidate><img class="logo black" src="/logo-dark.png" alt="Brilworks"><img class="logo white" src="/logo.png" alt="Brilworks">
 <h2 id="lt">Welcome back</h2><p id="lp"></p>
 <div class="tabs" role="group" aria-label="Sign in or create an account"><button type="button" id="tin" aria-pressed="true">Sign in</button><button type="button" id="tup" aria-pressed="false">Create account</button></div>
 <p id="lm" role="alert"></p>
@@ -13,9 +14,14 @@
 <div><label class="f" for="password">Password</label><div class="pw"><input id="password" type="password" autocomplete="current-password" aria-describedby="password-e pwh"><button type="button" id="showpw" aria-pressed="false">Show</button></div><p class="ferr" id="password-e"></p><p class="hint" id="pwh" hidden>At least 4 characters. You will need it next time.</p></div>
 <button class="pri" id="lgo">Sign in</button><p id="lsw"></p></form></div></div>
 <div id="gate"><form id="gf"></form></div>
-<header><div class="w"><a href="#home" aria-label="Brilworks training home"><img src="/logo.png" alt="Brilworks"></a><span class="who" id="who0"></span><span id="save" role="status">Connecting…</span><nav id="nav" aria-label="Main"><a href="#home">Learn</a><a href="#review" id="navr" hidden>Review</a><button id="pause" hidden>Use outside tools</button><button id="out">Sign out</button></nav></div></header>
+<header><div class="w"><a href="#home" aria-label="Brilworks training home"><img src="/logo.png" alt="Brilworks"></a><span class="who" id="who0"></span><span id="save" role="status">Connecting…</span><nav id="nav" aria-label="Main"><a href="#home">Learn</a><a href="#review" id="navr" hidden>Review</a><button type="button" class="aa" popovertarget="disp">Display</button><button id="pause" hidden>Use outside tools</button><button id="out">Sign out</button></nav></div></header>
 <div id="note" hidden><div class="w" id="notet"></div></div>
 <main id="app"></main>
-<div id="bench" role="dialog" aria-label="Code editor" hidden><div id="bbar"><h2 id="btitle"></h2><span id="bsave" role="status"></span><label for="blang" style="position:absolute;clip-path:inset(50%)">Language</label><select id="blang"></select><button class="pri" id="brun">Run</button><button id="bstop" hidden>Stop</button><button id="breset">Reset code</button><button id="bpause">Use outside tools</button><button id="bclose">Back to lesson</button></div>
+<div id="bench" role="dialog" aria-label="Code editor" hidden><div id="bbar"><h2 id="btitle"></h2><span id="bsave" role="status"></span><label for="blang" style="position:absolute;clip-path:inset(50%)">Language</label><select id="blang"></select><button class="pri" id="brun">Run</button><button id="bstop" hidden>Stop</button><button id="breset">Reset code</button><button type="button" class="aa" popovertarget="disp">Display</button><button id="bpause">Use outside tools</button><button id="bclose">Back to lesson</button></div>
 <div id="bgrid"><div id="btask"></div><div id="bcode"></div><div id="bout"><h3>Output</h3><pre id="bpre" role="log"></pre><iframe id="bframe" title="Preview" sandbox="allow-scripts allow-forms" hidden></iframe></div></div></div>
+<div id="disp" popover aria-label="Display settings"><h2>Display</h2>
+<div><p id="dt">Theme</p><div class="tabs three" role="group" aria-labelledby="dt"><button type="button" data-theme-is="auto">Device</button><button type="button" data-theme-is="light">Light</button><button type="button" data-theme-is="dark">Dark</button></div></div>
+<div><p id="ds">Text size</p><div class="size" role="group" aria-labelledby="ds"><button type="button" id="dless" aria-label="Smaller text"><span style="font-size:.9em">A</span></button><output id="dsize" aria-live="polite">100%</output><button type="button" id="dmore" aria-label="Larger text"><span style="font-size:1.4em">A</span></button></div></div>
+<div><p id="dl">Line spacing</p><div class="tabs" role="group" aria-labelledby="dl"><button type="button" data-wide-is="0">Normal</button><button type="button" data-wide-is="1">Wide</button></div></div>
+<button type="button" id="dreset">Reset to standard</button></div>
 </body></html>
