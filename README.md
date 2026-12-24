@@ -43,6 +43,13 @@ Leave `APP_ORIGIN` empty while you do this.
 `src/video-links.json` holds the address of each module's video, for example a Cloudinary link. Leave an address empty to use `public/videos/01.mp4`, `02.mp4` and so on.
 `src/videos.json` lists the modules that show a video, and the start of each topic in seconds.
 
+## Mentor overview
+
+The mentor opens on Overview: progress, active time by module, step, weekday and hour, and facts worth asking about.
+"Download work" makes three files, for one person or everyone: a text file with checking instructions for an AI, all answers as CSV, and time as CSV.
+
+Active time counts while a module is open in full screen and the person is typing, moving, scrolling or watching the video. It stops after two minutes without activity. Work done before this was added has no recorded time. Times come from the learner's browser, so treat them as a guide.
+
 ## Good to know
 
 - Emails are not verified, and there is no "forgot password". To reset a learner, delete their row in `users`; this also deletes their work.

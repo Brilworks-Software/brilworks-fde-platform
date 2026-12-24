@@ -3,6 +3,7 @@ import M from './modules.json';
 import LS from './lessons.json';
 import VD from './videos.json';
 import LINKS from './video-links.json';
+import { admin } from './admin.js';
 
 export function run(services, questions, signOut) {
 const N=M.length;
@@ -37,7 +38,9 @@ async function flush(){clearTimeout(timer);if(local||busy||!loaded||!has(pending
  catch(e){pending=merge(inflight,pending);inflight={};busy=false;{save('Saved on this device');note('Your last change is saved on this device, but not online yet. It will be sent when the connection returns.');timer=setTimeout(flush,8000)}return}
  busy=false;note('');if(has(pending))timer=setTimeout(flush,300)}
 
-const view=()=>{const h=location.hash.slice(1),m=/^module-(\d+)(?:\/[a-z]+(?:-\d+)?)?$/.exec(h);return m&&M[m[1]-1]?+m[1]:h=='review'&&editor?'review':'home'};
+const view=()=>{const h=location.hash.slice(1),m=/^module-(\d+)(?:\/[a-z]+(?:-\d+)?)?$/.exec(h);return m&&M[m[1]-1]?+m[1]:editor&&(h=='review'||h=='overview')?h:'home'};
+// the mentor's own screens need no full screen
+const desk=()=>['review','overview'].includes(view());
 
 // each module is a list of small steps, and the page shows one of them at a time
 const stepsOf=n=>{const m=M[n-1];return[{id:'start',g:'Watch',t:'Watch the lesson'},...m.topics.map((x,i)=>({id:'learn-'+(i+1),g:'Learn',t:x[0],k:'t',i})),{id:'example',g:'Example',t:/template/.test(m.sample[0])?'Use the template':'Study the example'},...m.exercises.map((x,i)=>({id:'practise-'+(i+1),g:'Practise',t:x,k:'e',i})),{id:'build',g:'Build',t:m.build},{id:'explain',g:'Explain',t:'Explain in your own words'},{id:'finish',g:'Submit',t:'Check and submit'}]};
@@ -93,7 +96,7 @@ function module(n){const m=M[n-1];
   v.ontimeupdate=()=>{const l=[...app.querySelectorAll('[data-at]')];let c=null;l.forEach(b=>{if(+b.dataset.at<=v.currentTime+.2)c=b});l.forEach(b=>b.toggleAttribute('aria-current',b===c));if(Math.abs(v.currentTime-last)>4){last=v.currentTime;lsSet('-video',{...lsGet('-video',{}),[k]:Math.round(last)})}if(v.duration&&v.currentTime>v.duration*.95&&!isDone(n,x)&&!ro)put(n,{seen:{start:true}})}}
  app.querySelectorAll('[data-code]').forEach(b=>b.onclick=()=>openBench(n,b.dataset.code));
  if($('#submit')){$('#rep').onclick=async e=>{try{await navigator.clipboard.writeText(report(n));e.target.textContent='Report copied'}catch{e.target.textContent='Copy was blocked. Try again.'}};
- $('#submit').onclick=()=>{if(need(n).length)return;put(n,{sub:{no:(mod(me(),n).sub?.no||0)+1}});flush()}}
+ $('#submit').onclick=()=>{if(need(n).length)return;keepTime();put(n,{sub:{no:(mod(me(),n).sub?.no||0)+1,at:new Date().toISOString()}});flush()}}
  sync()}
 const need=n=>{const w=mod(me(),n),m=M[n-1],o=[];if(!safe(w.link))o.push(['Add a repository link that starts with https://','']);const q=m.questions.filter((_,i)=>!String((w.q||{})[i]||'').trim()).length,c=m.checks.filter((_,i)=>!(w.c||{})[i]).length;if(q)o.push([`Answer ${q} more question${q>1?'s':''}`,'explain']);if(c)o.push([`Tick ${c} more item${c>1?'s':''} under Finished when`,'']);return o};
 const html=(e,t)=>{if(e&&e.dataset.h!==t){e.dataset.h=t;e.innerHTML=t}};
@@ -105,7 +108,7 @@ function sync(){$('#who0').textContent=me().name||'';const n=view();if(typeof n!
  if(!$('#submit'))return;
  const o=need(n),b=$('#submit');b.textContent=s=='changes'?'Submit again':s=='submitted'?'Submitted':s=='approved'?'Approved':'Submit for review';b.disabled=ro||o.length>0||s=='submitted'||s=='approved';if($('#nextm')){$('#nextm').hidden=!isOpen(n+1);$('#nextm').classList.toggle('pri',isOpen(n+1))}
  html($('#need'),ro||s=='approved'?'':s=='submitted'?`<p>${local?'Your mentor can open Mentor review on this device, or you can send the report. The next module is open.':'Your mentor can see this work. The next module is open.'}</p>`:o.length?`<h2>Before you submit</h2><ul>${o.map(([t,to])=>`<li>${to?`<a href="#module-${n}/${to}">${t}</a>`:t}</li>`).join('')}</ul>`:'<p><b>Ready to submit.</b></p>');
- $('#fc').textContent=`Left full screen: ${w.f?.left||0}. Paste attempts in answers: ${w.f?.paste||0}. Large pastes in code: ${w.f?.code||0}. Your mentor sees these.`}
+ $('#fc').textContent=`Left full screen: ${w.f?.left||0}. Paste attempts in answers: ${w.f?.paste||0}. Large pastes in code: ${w.f?.code||0}. Your mentor sees these and your active time.`}
 
 function review(){ownWork();const ids=Object.keys(works);if(!ids.length){app.innerHTML=`<div class="w" style="padding-block:48px"><h1>Review work</h1><p style="margin-top:14px;max-width:60ch">${!editor?'No work is saved on this device yet.':gotW?'Nobody has started yet. Send your intern the link to this site. Their name appears here after they start.':'Loading work…'}</p></div>`;return}
  if(!works[sel]){sel=ids.find(i=>M.some((_,k)=>status(works[i],revs[i],k+1)=='submitted'))||ids[0];selM=null}
@@ -130,29 +133,40 @@ function review(){ownWork();const ids=Object.keys(works);if(!ids.length){app.inn
  const who0=sel;
  const keep=()=>draft[key]={score:$('#score').value,text:$('#text').value,live:$('#live').checked};$('#again').onclick=()=>{if($('#score'))keep();pick();review()};
  if($('#score')){$('#score').onchange=keep;$('#text').oninput=$('#live').onchange=keep;const go=async ok=>{keep();const g=draft[key];if(!g.score)return $('#rmsg').textContent='Choose a score first.';if(ok&&!g.live)return $('#rmsg').textContent='Ask the live questions first, then tick the box.';if(!ok&&!g.text.trim())return $('#rmsg').textContent='Write what needs to change.';if(!gotR)return $('#rmsg').textContent='Still loading earlier reviews. Try again shortly.';
-  $('#ok').disabled=$('#no').disabled=true;const who=sel,p={m:{[n]:{ok,live:g.live,score:+g.score,text:g.text.trim(),no:w.sub.no}}};
+  $('#ok').disabled=$('#no').disabled=true;const who=sel,p={m:{[n]:{ok,live:g.live,score:+g.score,text:g.text.trim(),no:w.sub.no,at:new Date().toISOString()}}};
   try{if(who==='device'){mine=merge(mine,p);if(!lsSet('-review',mine))throw 0}else{const ref=db.doc('reviews/'+who);await(revs[who]?ref.update(p):ref.set(p))}revs[who]=merge(revs[who],p);delete draft[key];msg=ok?'Approved. The learner can see your feedback.':'Sent back with your feedback.'}catch{msg='The review was not saved. Try again.'}if(view()=='review')review()};
   $('#ok').onclick=()=>go(true);$('#no').onclick=()=>go(false)}
  $('#del').onclick=async()=>{if(!armed){armed=true;return review()}armed=false;const who=sel;if(who==='device'){for(const k of['','-code','-codecopy','-copy','-review','-cdraft'])lsSet(k,null);server={};mine={};codes={};cdraft={};works={};revs={};delete rcode[who];return review()}try{const q=await db.collection('work/'+who+'/code').get();for(const x of q.docs)await db.doc('work/'+who+'/code/'+x.id).delete();await db.doc('work/'+who).delete();delete rcode[who];if(who===uid){codes={};lsSet('-codecopy',null)}if(revs[who])await db.doc('reviews/'+who).delete()}catch{msg='The record was not deleted. Try again.'}review()}}
 async function people(){const ids=Object.keys(works);if(user&&ids.length)names=await user.profiles(ids);refresh()}
-function refresh(){const v=view();if(v=='review'){if(app.contains(document.activeElement)&&/TEXTAREA|SELECT/.test(document.activeElement.tagName))dirty=true;else{dirty=false;review()}}else if(v=='home')home();else sync();gate()}
-function gate(){const rv=view()=='review',need0=rv?!unlocked:!bypass&&!focused,d=me(),g=$('#gate');g.hidden=!need0;app.style.visibility=need0?'hidden':'';app.inert=need0;$('header').inert=need0;$('#bench').inert=need0;$('#pause').hidden=!focused||view()=='review';if(!need0)return;
+function refresh(){const v=view();if(v=='review'){if(app.contains(document.activeElement)&&/TEXTAREA|SELECT/.test(document.activeElement.tagName))dirty=true;else{dirty=false;review()}}else if(v=='overview'){if(app.contains(document.activeElement)&&document.activeElement.tagName=='SELECT')dirty=true;else{dirty=false;overview()}}else if(v=='home')home();else sync();gate()}
+let board;const overview=()=>(board??=admin({M,LS,L,esc,mod,count,status,stepsOf,loadCode:async i=>Object.fromEntries((await db.collection('work/'+i+'/code').get()).docs.map(x=>[x.id,x.data()])),openReview:(i,n)=>{sel=i;selM=n;msg='';armed=false;location.hash='review'}}))({works,revs,names,uid,ready:gotW});
+function gate(){const rv=desk(),need0=rv?!unlocked:!bypass&&!focused,d=me(),g=$('#gate');g.hidden=!need0;app.style.visibility=need0?'hidden':'';app.inert=need0;$('header').inert=need0;$('#bench').inert=need0;$('#pause').hidden=!focused||desk();if(!need0)return;
  const f=$('#gf'),st0=!loaded?'load':!d.name||rename?'name':'back',k=[st0,why,mentor,d.name].join('|');if(f.dataset.k===k)return;f.dataset.k=k;
  f.innerHTML=`<img src="${$('header img').src}" alt="Brilworks">`+(st0=='load'?'<h1>Opening your training</h1><p>Loading your saved work…</p>':`<h1>${st0=='name'?'What is your name?':why=='pause'?'Paused for outside work':why=='left'?'You left full screen':`Welcome, ${esc(d.name)}`}</h1>
  ${st0=='name'?'<div><label class="f" for="nm">Your full name</label><input id="nm" autocomplete="name" maxlength="60" required></div>':why=='pause'?'<p>Use Git, Docker, your editor or your phone as long as you need. This is not counted.</p>':why=='left'?'<p>The lesson is hidden until you return. If you were inside a module, this was counted. Press “Use outside tools” when you need another window.</p>':''}
- ${why?'':`<ul><li>Lessons and answers are shown only in full screen. Leaving is counted, and your mentor sees the count.</li><li>Code the practice exercises in the built-in editor. For Git, Docker or your real project, press “Use outside tools” first. That is not counted.</li><li>Write the answers yourself, without AI. Pasting is off there, and large pastes into the code editor are counted.</li><li>You may use AI while coding, if you can explain every line.</li><li>Your mentor will ask you to explain your work live, and may use AI to prepare questions from it.</li></ul>`}
+ ${why?'':`<ul><li>Lessons and answers are shown only in full screen. Leaving is counted, and your mentor sees the count.</li><li>Code the practice exercises in the built-in editor. For Git, Docker or your real project, press “Use outside tools” first. That is not counted.</li><li>Your active time in each module is recorded, and your mentor can see it. It stops when you are not active.</li><li>Write the answers yourself, without AI. Pasting is off there, and large pastes into the code editor are counted.</li><li>You may use AI while coding, if you can explain every line.</li><li>Your mentor will ask you to explain your work live, and may use AI to prepare questions from it.</li></ul>`}
  <div class="acts"><button class="pri">${st0=='name'?'Start in full screen':'Continue in full screen'}</button>${st0=='back'&&!why?`<button type="button" id="ren">Change name</button>`:''}</div><p class="bad" id="gm" role="alert"></p>`);
  if($('#nm')){$('#nm').value=d.name||'';$('#nm').focus()}if($('#ren'))$('#ren').onclick=()=>{rename=true;gate()};}
 $('#gf').onsubmit=async e=>{e.preventDefault();
  if(!loaded)return;const i=$('#nm'),nm=i&&i.value.trim().replace(/\s+/g,' ');if(i&&nm.length<2)return $('#gm').textContent='Enter your full name.';
  try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen()}catch{return $('#gm').textContent='Full screen is not available here. Open this page in Chrome or Edge on a computer.'}
+ if(outAt&&why=='pause'){const s=Math.round((Date.now()-outAt)/1000);if(s<=OUT&&!editor)quiet({m:{[outN]:{out:(mod(me(),outN).out||0)+s}},last:new Date().toISOString()})}outAt=0;act=beat=Date.now();
  focused=true;paused=false;why='';rename=false;since=Date.now();if(nm)raw({name:nm});if(nm||shown!==location.hash||typeof view()!='number')render();else{gate();sync()}};
-function leave(counted){if(!focused)return;const n=view();focused=false;$('#vid')?.pause();saveCode();why=counted?'left':'pause';if(counted&&typeof n=='number'&&isOpen(n)){bump(n,'left');flush()}gate()}
+// Active time: counted only while a module is open in front of a person who is reading, typing or watching.
+const IDLE=120,OUT=3*3600;let act=Date.now(),beat=Date.now(),acc={},fresh={},outAt=0,outN=0;
+for(const x of['pointerdown','pointermove','keydown','wheel','touchstart','scroll'])addEventListener(x,()=>act=Date.now(),{passive:true,capture:true});
+const quiet=p=>{if(local){server=merge(server,p);keepLocal()}else{pending=merge(pending,p);copy();clearTimeout(timer);timer=setTimeout(flush,500)}};
+function count5(){const now=Date.now(),s=Math.min(10,(now-beat)/1000);beat=now;const at=/^#module-(\d+)\/([a-z]+(?:-\d+)?)$/.exec(shown||''),n=+at?.[1],v=$('#vid');if(editor||ro||!loaded||!focused||document.hidden||!M[n-1]||!isOpen(n)||!(v&&!v.paused)&&now-act>IDLE*1000)return;
+ const w=mod(me(),n);fresh[n]??=!w.time&&!w.sub&&!count(me(),n).a;const d=new Date(),day=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`,k=[n,at[2],day,d.getHours()].join('|');acc[k]=(acc[k]||0)+s}
+function keepTime(){count5();const e=Object.entries(acc);if(!e.length||ro)return;acc={};const d=me(),p={m:{},act:{},last:new Date().toISOString()},add=(o,k,b,s)=>o[k]=Math.round(((o[k]??b??0)+s)*10)/10;
+ for(const [k,s] of e){const [n,step,day,h]=k.split('|'),w=mod(d,n),t=p.m[n]??={time:{}};add(t.time,step,w.time?.[step],s);if(!w.time&&fresh[n])t.full=true;add(p.act[day]??={},h,d.act?.[day]?.[h],s)}quiet(p)}
+setInterval(count5,5000);setInterval(keepTime,60000);
+function leave(counted){if(!focused)return;keepTime();const n=view();outAt=!counted&&typeof n=='number'?Date.now():0;outN=n;focused=false;$('#vid')?.pause();saveCode();why=counted?'left':'pause';if(counted&&typeof n=='number'&&isOpen(n)){bump(n,'left');flush()}gate()}
 $('#bpause').onclick=()=>$('#pause').click();$('#pause').onclick=()=>{leave(false);if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})};
-document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&view()!='review')leave(true)});
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&view()!='review')leave(true)});
-addEventListener('blur',()=>setTimeout(()=>{if(!document.hasFocus()&&Date.now()-since>1500&&view()!='review')leave(true)},300));
-app.addEventListener('click',e=>{if(e.target.closest('a[href^="http"]')&&view()!='review')leave(false)},true);
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&!desk())leave(true)});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&!desk())leave(true)});
+addEventListener('blur',()=>setTimeout(()=>{if(!document.hasFocus()&&Date.now()-since>1500&&!desk())leave(true)},300));
+app.addEventListener('click',e=>{if(e.target.closest('a[href^="http"]')&&!desk())leave(false)},true);
 for(const x of['paste','drop'])app.addEventListener(x,e=>{if(e.target.dataset?.g!='q'||bypass)return;e.preventDefault();const n=view();bump(n,'paste');let p=e.target.nextElementSibling;if(!p){p=document.createElement('p');p.className='mut';p.setAttribute('role','status');e.target.after(p)}p.textContent='Pasting is off here. Type the answer in your own words.'});
 
 const LG={python:'Python',sql:'SQL',javascript:'JavaScript',typescript:'TypeScript',react:'React',html:'HTML and CSS'},CDN='https://cdn.jsdelivr.net/npm/',MODE={python:'python',sql:'text/x-sql',javascript:'javascript',typescript:'text/typescript',react:'text/typescript-jsx',html:'htmlmixed'};
@@ -195,21 +209,21 @@ $('#brun').onclick=run;$('#bstop').onclick=()=>stop('\nStopped.\n');$('#blang').
 $('#breset').onclick=e=>{const b=e.target;if(b.dataset.a){delete b.dataset.a;b.textContent='Reset code';if(!bid)return;const f=first();$('#blang').value=f.lang;lang();setC(f.code);out('');touch()}else{b.dataset.a=1;b.textContent='Press again to reset';setTimeout(()=>{delete b.dataset.a;b.textContent='Reset code'},4000)}};
 function closeBench(){if($('#bench').hidden)return;stop();saveCode();bid=null;$('#bframe').srcdoc='';$('#bench').hidden=true;document.body.style.overflow=''}
 $('#bclose').onclick=closeBench;
-function render(){{const n=view();if(typeof n=='number'&&loaded&&!stepId()&&isOpen(n))history.replaceState(null,'',`#module-${n}/${resume(n)}`)}shown=location.hash;gate();$('#who0').textContent=me().name||'';const v=view();$('#nav').children[0].toggleAttribute('aria-current',v!='review');$('#navr').toggleAttribute('aria-current',v=='review');v=='home'?home():v=='review'?review():module(v)}
+function render(){{const n=view();if(typeof n=='number'&&loaded&&!stepId()&&isOpen(n))history.replaceState(null,'',`#module-${n}/${resume(n)}`)}shown=location.hash;gate();$('#who0').textContent=me().name||'';const v=view();$('#nav').children[0].toggleAttribute('aria-current',!desk());$('#navo').toggleAttribute('aria-current',v=='overview');$('#navr').toggleAttribute('aria-current',v=='review');v=='home'?home():v=='review'?review():v=='overview'?overview():module(v)}
 app.addEventListener('input',e=>{const t=e.target,n=view();if(typeof n!='number')return;if(t.dataset.g)put(n,{[t.dataset.g]:{[t.dataset.i]:t.type=='checkbox'?t.checked:t.value}});else if(t.dataset.k)put(n,{[t.dataset.k]:t.value.trimStart()})});
 app.addEventListener('focusout',()=>{if(dirty)setTimeout(refresh,250)});
-addEventListener('hashchange',()=>{closeBench();render();scrollTo(0,0);$('#app h1')?.focus({preventScroll:true})});addEventListener('display',()=>cm?.refresh());addEventListener('pagehide',()=>{flush();saveCode()});document.addEventListener('visibilitychange',()=>document.hidden&&flush());
+addEventListener('hashchange',()=>{count5();closeBench();act=Date.now();render();scrollTo(0,0);$('#app h1')?.focus({preventScroll:true})});addEventListener('display',()=>cm?.refresh());addEventListener('pagehide',()=>{keepTime();flush();saveCode()});document.addEventListener('visibilitychange',()=>document.hidden&&flush());
 
 async function start(d){pending=d?.pending||{};cdraft=d?.cdraft||{};draft=d?.draft||{};sel=d?.sel||null;selM=d?.selM||null;render();
   ({db,user}=services);uid=user?await user.id():null;
  if(!db||!uid)return goLocal()
- editor=mentor=await user.canEdit();if(editor){unlocked=bypass=true;$('#navr').hidden=false;if(!location.hash)location.hash='review'}const w=await user.can('data.write');if(w===false)return goLocal();const cp=lsGet('-copy',null),mineCopy=cp?.uid===uid?cp:null,slow=setTimeout(()=>{if(mineCopy){server=mineCopy.data||{};pending=merge(mineCopy.unsent,pending);exists=offline=loaded=true;ro=false;save('Saved on this device');note('You are working from the copy on this device. It will be sent online when the connection returns.');return render()}save('Not connected');note('Saved work cannot be reached yet. This page will keep trying.')},10000);
+ editor=mentor=await user.canEdit();if(editor){unlocked=bypass=true;$('#navr').hidden=$('#navo').hidden=false;if(!location.hash)location.hash='overview'}const w=await user.can('data.write');if(w===false)return goLocal();const cp=lsGet('-copy',null),mineCopy=cp?.uid===uid?cp:null,slow=setTimeout(()=>{if(mineCopy){server=mineCopy.data||{};pending=merge(mineCopy.unsent,pending);exists=offline=loaded=true;ro=false;save('Saved on this device');note('You are working from the copy on this device. It will be sent online when the connection returns.');return render()}save('Not connected');note('Saved work cannot be reached yet. This page will keep trying.')},10000);
  const bad=()=>{clearTimeout(slow);ro=true;save('Not connected');note('The online connection was lost. Your work is still on this device. Open the page again to continue.');render()};
  db.doc('work/'+uid).onSnapshot(s=>{if(local||!s.exists&&s.metadata.fromCache)return;server=s.exists?JSON.parse(JSON.stringify(s.data())):{};exists=s.exists;
   if(!loaded){loaded=true;clearTimeout(slow);ro=false;note('');save(SAVED);const o=lsGet('',null);if(o&&(!server.name||!o.name||o.name===server.name)){pending=merge(o,pending);cdraft={...lsGet('-code',{}),...cdraft};lsSet('',null);lsSet('-code',null);lsSet('-review',null)}if(mineCopy&&has(mineCopy.unsent||{}))pending=merge(mineCopy.unsent,pending);cdraft={...(mineCopy?lsGet('-cdraft',{}):{}),...cdraft};copy();render();flush();saveCode()}else{if(offline&&!s.metadata.fromCache){offline=false;clearTimeout(slow);note('');flush()}copy();refresh()}},bad);
  db.doc('reviews/'+uid).onSnapshot(s=>{mine=s.exists?s.data():{};refresh()},()=>{});
  if(editor){db.collection('work').onSnapshot(s=>{works={};s.docs.forEach(x=>works[x.id]=x.data());gotW=!s.metadata.fromCache;people()},()=>{});db.collection('reviews').onSnapshot(s=>{revs={};s.docs.forEach(x=>revs[x.id]=x.data());gotR=!s.metadata.fromCache;refresh()},()=>{})}
  render()}
-$('#out').onclick=async()=>{await flush();await saveCode();signOut()};
+$('#out').onclick=async()=>{keepTime();while(busy)await new Promise(z=>setTimeout(z,50));await flush();await saveCode();signOut()};
 start();
 }
